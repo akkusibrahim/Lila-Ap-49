@@ -500,7 +500,7 @@ const PERIODS = [];
 
   function renderPeople() {
     let h = '<div class="people">';
-    ORDER7.forEach(function (n) {
+    NAMES_ARR.forEach(function (n) {
       const s = stat(n, PERIODS[ci]);
       const ch = nextChange(n);
       let cp = 0, co = 0;
@@ -536,7 +536,7 @@ const PERIODS = [];
   }
 
   const sel = $('#who');
-  sel.innerHTML = '<option value="">Seç</option>' + ORDER7.map(function (n) { return '<option value="' + NAMES[n] + '">' + n + '</option>'; }).join('');
+  sel.innerHTML = '<option value="">Seç</option>' + NAMES_ARR.map(function (n) { return '<option value="' + NAMES[n] + '">' + n + '</option>'; }).join('');
   sel.value = String(who);
   sel.addEventListener('change', function () { setWho(sel.value === '' ? '' : Number(sel.value)); });
 
