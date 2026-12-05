@@ -1,0 +1,669 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<script>try{var t=localStorage.getItem('otopark.theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}</script>
+<title>LİLA Apartmanı Otopark</title>
+<script>
+(function () {
+  var failed = false;
+  function say(t) { failed = true; var d = document.getElementById('diag'); if (d) d.textContent = t; else window.__diag = t; }
+  window.addEventListener('error', function (e) { say('Hata: ' + (e.message || '?') + (e.lineno ? ' (satır ' + e.lineno + ')' : '')); });
+  window.addEventListener('unhandledrejection', function (e) { say('Hata: ' + ((e.reason && e.reason.message) || e.reason)); });
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = document.getElementById('diag');
+    if (d && !document.documentElement.classList.contains('js-ok')) d.textContent = window.__diag || (failed ? d.textContent : 'Betik çalışıyor ama ana kod başlamadı.');
+  });
+})();
+</script>
+<style>
+/* Layout: sticky header + 3 tabs. Şimdi = park yeri çizgili 4 stall + dışarıda 3 kutu; Takvim = dönem listesi; Kişiler = kişi kartları. */
+:root {
+  --bg: #e8ebef;
+  --surface: #f6f7f9;
+  --ink: #131d2a;
+  --muted: #566373;
+  --line: #c8cfd7;
+  --park: #1c4fd6;
+  --park-soft: #d9e3fb;
+  --on-park: #ffffff;
+  --out: #8a5200;
+  --out-soft: #f8e6c0;
+  --paint: #e9b100;
+  --bad: #b3261e;
+  --c1: #8a9099;
+  --c2: #6faa4a;
+  --c3: #e8923a;
+  --c4: #4aa3c7;
+  --c5: #d46a6a;
+  --f-display: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --f-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10151c;
+    --surface: #18202a;
+    --ink: #e8edf3;
+    --muted: #93a1b1;
+    --line: #2b3644;
+    --park: #8fb0ff;
+    --park-soft: #1b2b52;
+    --on-park: #0b1630;
+    --out: #f2b84f;
+    --out-soft: #3b2d10;
+    --paint: #e9b100;
+    --bad: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10151c;
+  --surface: #18202a;
+  --ink: #e8edf3;
+  --muted: #93a1b1;
+  --line: #2b3644;
+  --park: #8fb0ff;
+  --park-soft: #1b2b52;
+  --on-park: #0b1630;
+  --out: #f2b84f;
+  --out-soft: #3b2d10;
+  --paint: #e9b100;
+  --bad: #ff8a80;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  padding-block: 0 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+}
+.wrap { max-width: 560px; margin: 0 auto; }
+:focus-visible { outline: 2px solid var(--park); outline-offset: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* header */
+.top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--bg);
+  padding-top: 12px;
+}
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo {
+  flex: none;
+  width: 34px; height: 34px;
+  border-radius: 7px;
+  background: var(--park);
+  color: var(--on-park);
+  display: grid; place-items: center;
+  font: 700 24px/1 var(--f-display);
+}
+.bar { flex-wrap: wrap; }
+.ttl { min-width: 0; }
+h1 {
+  margin: 0;
+  font: 700 26px/1 var(--f-display);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.sub { margin: 3px 0 0; font-size: 12px; line-height: 1.2; color: var(--muted); letter-spacing: .04em; }
+.who { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.themebtn {
+  flex: none;
+  width: 40px; height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 17px;
+  display: grid; place-items: center;
+}
+.who select {
+  min-height: 40px;
+  max-width: 130px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 14px var(--f-body);
+}
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 10px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  min-height: 44px;
+  background: none; border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--park); }
+
+main { padding-top: 16px; }
+
+/* shared */
+.today { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+.ctitle { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+h2 { margin: 0; font: 700 22px/1.1 var(--f-display); letter-spacing: .03em; text-transform: uppercase; }
+.meta { font-size: 13px; color: var(--muted); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: var(--ink); color: var(--bg); }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.pill.park { background: var(--park-soft); color: var(--park); }
+.pill.out { background: var(--out-soft); color: var(--out); }
+.pill.none { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+
+/* me banner */
+.mebar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.mebar strong { display: block; font-size: 15px; }
+.mebar span.sub { display: block; font-size: 13px; color: var(--muted); }
+.mebar.empty { color: var(--muted); font-size: 14px; }
+
+/* parking bays */
+.bays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; border-bottom: 2px solid var(--line); }
+.bay {
+  min-height: 88px;
+  padding: 8px 2px 10px;
+  border: 2px solid var(--paint);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  text-align: center;
+  background: var(--surface);
+}
+.bay .no { font-size: 12px; font-weight: 600; color: var(--muted); }
+.bay .nm { font: 700 clamp(12px, 3.9vw, 20px)/1.05 var(--f-display); letter-spacing: .01em; white-space: nowrap; }
+.bay.me { background: var(--park-soft); border-color: var(--park); }
+.bay.me .no, .bay.me .nm { color: var(--park); }
+
+.outs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.outs .out {
+  padding: 10px 4px;
+  border-radius: 6px;
+  background: var(--out-soft);
+  color: var(--out);
+  text-align: center;
+  display: flex; flex-direction: column; gap: 2px; align-items: center;
+}
+.outs .out .no { font-size: 12px; font-weight: 600; opacity: .85; }
+.outs .out .nm { font: 700 clamp(15px, 4.8vw, 24px)/1.05 var(--f-display); white-space: nowrap; }
+.outs .out.me { background: var(--out); color: var(--surface); }
+
+.moves { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.moves b { font-weight: 600; }
+.when { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.when .big { font: 700 26px/1 var(--f-display); letter-spacing: .02em; }
+
+/* calendar */
+.ctrl { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button { min-height: 40px; padding: 0 12px; background: none; border: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.link { min-height: 40px; padding: 0 4px; background: none; border: 0; color: var(--park); font-weight: 600; font-size: 14px; }
+.cyc { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 20px 0 8px; font: 700 20px/1 var(--f-display); letter-spacing: .03em; text-transform: uppercase; }
+.cyc .dot { width: 12px; height: 12px; border-radius: 50%; }
+.cyc .rng { font: 400 13px var(--f-body); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.list { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.row { padding: 12px 14px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row.now { background: var(--park-soft); }
+.row.past { opacity: .6; }
+.rhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rhead time { font: 700 22px/1 var(--f-display); letter-spacing: .02em; margin-right: auto; }
+.line { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.lab { padding-top: 5px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.lab.park { color: var(--park); }
+.lab.out { color: var(--out); }
+.names { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.chip { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 13px; background: var(--bg); border: 1px solid var(--line); }
+.row.now .chip { background: var(--surface); }
+.row.now .chip.me,
+.chip.me { background: var(--park); border-color: var(--park); color: var(--on-park); font-weight: 600; }
+.empty-note { padding: 20px 14px; color: var(--muted); text-align: center; }
+
+/* people */
+.people { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.pcard {
+  display: grid; gap: 8px; text-align: left; width: 100%;
+  padding: 14px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.pcard[aria-pressed="true"] { border-color: var(--park); box-shadow: 0 0 0 1px var(--park); }
+.phead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pname { font: 700 24px/1 var(--f-display); letter-spacing: .02em; text-transform: uppercase; margin-right: auto; }
+.pdet { margin: 0; font-size: 14px; color: var(--muted); }
+.pdet b { color: var(--ink); font-weight: 600; }
+.hint { margin: 12px 2px 0; font-size: 13px; color: var(--muted); }
+
+/* name editor */
+#edit { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
+#edit[hidden] { display: none; }
+.editbox { background: var(--surface); color: var(--ink); border-radius: 12px; padding: 18px; width: min(92vw, 340px); box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+.editbox h2 { margin: 0 0 4px; font: 700 20px/1.2 var(--f-display); }
+.editrow { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.editmsg { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--bad); }
+.editrow span { width: 30px; font-weight: 600; font-size: 13px; color: var(--muted); }
+.editrow input { flex: 1; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 15px; background: var(--bg); color: var(--ink); }
+.editbtns { display: flex; gap: 8px; margin-top: 14px; }
+.editbtns button { flex: 1; min-height: 40px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 14px; font-weight: 600; }
+.editbtns .primary { background: var(--park); border-color: var(--park); color: #fff; }
+
+.fallback .diag { margin: 0 0 4px; padding: 10px 12px; border-radius: 8px; background: var(--out-soft); color: var(--out); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.fallback .fbh { margin: 20px 0 0; }
+.fbold summary { min-height: 44px; display: flex; align-items: center; color: var(--park); font-weight: 600; cursor: pointer; }
+.js-ok .fallback { display: none; }
+
+.lock { margin-bottom: 12px; }
+.lockrow { display: flex; gap: 8px; margin-top: 10px; }
+.lockrow input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 16px; }
+.lockrow button { min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--park); background: var(--park); color: var(--on-park); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+
+<div class="wrap" lang="tr">
+  <header class="top">
+    <div class="bar">
+      <div class="brand"><span class="logo" aria-hidden="true">P</span><div class="ttl"><h1>LİLA Apartmanı</h1><p class="sub">Otopark sırası</p></div></div>
+      <div class="tools">
+        <label class="who" for="who">Ben <select id="who"></select></label>
+        <button id="themebtn" class="themebtn" type="button" title="Tema"></button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Bölümler">
+      <button role="tab" id="t-simdi" data-tab="simdi" aria-selected="true">Şimdi</button>
+      <button role="tab" id="t-takvim" data-tab="takvim" aria-selected="false">Takvim</button>
+      <button role="tab" id="t-kisiler" data-tab="kisiler" aria-selected="false">Kişiler</button>
+    </nav>
+  </header>
+  <main>
+    <section id="lock" class="card lock" hidden>
+      <h2>Parola</h2>
+      <p class="meta">İsimler parolayla gizli, şimdilik D numaraları görünüyor. Parolayı bilmiyorsan komşularına sor.</p>
+      <form id="lockform" class="lockrow" autocomplete="off">
+        <input id="pw" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Parola" aria-label="Parola">
+        <button id="pwgo" type="submit">Aç</button>
+      </form>
+      <p id="pwmsg" class="editmsg" role="alert" hidden></p>
+    </section>
+    <section id="fallback" class="fallback"><p id="diag" class="diag">Sayfa tam açılamadı (betik çalışmadı). Tablo aşağıda sabit olarak gösteriliyor.</p><div class="card"><div class="ctitle"><h2>20.10.2026 – 20.01.2027 dönemi</h2></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div><p class="meta" style="margin:10px 0 0">Bu özet 22.10.2026 tarihinde hazırlandı. Dönem her üç ayda bir, ayın 20'sinde değişir; güncel dönemi aşağıdaki tarihlerden bul.</p></div><h2 class="fbh">Sonraki dönemler</h2><div class="cyc"><span class="dot" style="background:var(--c2)"></span>Döngü 2<span class="rng">20.07.2026 – 20.01.2028</span></div><div class="list"><article class="row"><div class="rhead"><time>20.01.2027</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div></article><article class="row"><div class="rhead"><time>20.04.2027</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div></article><article class="row"><div class="rhead"><time>20.07.2027</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div></article><article class="row"><div class="rhead"><time>20.10.2027</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div></article><article class="row"><div class="rhead"><time>20.01.2028</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div></article></div><div class="cyc"><span class="dot" style="background:var(--c3)"></span>Döngü 3<span class="rng">20.04.2028 – 20.10.2029</span></div><div class="list"><article class="row"><div class="rhead"><time>20.04.2028</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div></article><article class="row"><div class="rhead"><time>20.07.2028</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div></article><article class="row"><div class="rhead"><time>20.10.2028</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div></article><article class="row"><div class="rhead"><time>20.01.2029</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div></article><article class="row"><div class="rhead"><time>20.04.2029</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div></article><article class="row"><div class="rhead"><time>20.07.2029</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div></article><article class="row"><div class="rhead"><time>20.10.2029</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div></article></div><div class="cyc"><span class="dot" style="background:var(--c4)"></span>Döngü 4<span class="rng">20.01.2030 – 20.07.2031</span></div><div class="list"><article class="row"><div class="rhead"><time>20.01.2030</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div></article><article class="row"><div class="rhead"><time>20.04.2030</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div></article><article class="row"><div class="rhead"><time>20.07.2030</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div></article><article class="row"><div class="rhead"><time>20.10.2030</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div></article><article class="row"><div class="rhead"><time>20.01.2031</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div></article><article class="row"><div class="rhead"><time>20.04.2031</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div></article><article class="row"><div class="rhead"><time>20.07.2031</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div></article></div><div class="cyc"><span class="dot" style="background:var(--c5)"></span>Döngü 5<span class="rng">20.10.2031 – 20.04.2033</span></div><div class="list"><article class="row"><div class="rhead"><time>20.10.2031</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div></article><article class="row"><div class="rhead"><time>20.01.2032</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div></article><article class="row"><div class="rhead"><time>20.04.2032</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div></article><article class="row"><div class="rhead"><time>20.07.2032</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div></article><article class="row"><div class="rhead"><time>20.10.2032</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div></article><article class="row"><div class="rhead"><time>20.01.2033</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D4</span><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D6</span></span></div></article><article class="row"><div class="rhead"><time>20.04.2033</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D5</span><span class="chip">D6</span><span class="chip">D4</span></span></div></article></div><details class="fbold"><summary>Önceki dönemler</summary><div class="cyc"><span class="dot" style="background:var(--c1)"></span>Döngü 1<span class="rng">20.04.2025 – 20.04.2026</span></div><div class="list"><article class="row"><div class="rhead"><time>20.04.2025</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D7</span></span></div></article><article class="row"><div class="rhead"><time>20.07.2025</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D7</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D3</span></span></div></article><article class="row"><div class="rhead"><time>20.10.2025</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D2</span><span class="chip">D5</span><span class="chip">D7</span><span class="chip">D3</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D1</span></span></div></article><article class="row"><div class="rhead"><time>20.01.2026</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D5</span><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D2</span></span></div></article><article class="row"><div class="rhead"><time>20.04.2026</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D7</span><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D5</span></span></div></article></div><div class="cyc"><span class="dot" style="background:var(--c2)"></span>Döngü 2<span class="rng">20.07.2026 – 20.01.2028</span></div><div class="list"><article class="row"><div class="rhead"><time>20.07.2026</time></div><div class="line"><span class="lab park">Otoparkta</span><span class="names"><span class="chip">D3</span><span class="chip">D1</span><span class="chip">D2</span><span class="chip">D5</span></span></div><div class="line"><span class="lab out">Dışarıda</span><span class="names"><span class="chip">D6</span><span class="chip">D4</span><span class="chip">D7</span></span></div></article></div></details></section>
+    <section id="v-simdi" role="tabpanel" aria-labelledby="t-simdi"></section>
+    <section id="v-takvim" role="tabpanel" aria-labelledby="t-takvim" hidden></section>
+    <section id="v-kisiler" role="tabpanel" aria-labelledby="t-kisiler" hidden></section>
+  </main>
+  <div id="edit" hidden>
+    <div class="editbox" role="dialog" aria-label="İsimleri düzenle">
+      <h2>İsimleri düzenle</h2>
+      <p class="meta">D numaraları sabittir; sadece görünen isimler değişir. Kiracı değişirse yeni ismi ilgili D satırına yaz. Geçmiş dönemler o tarihlerdeki isimleri gösterir.</p>
+      <div id="editrows"></div>
+      <p id="editmsg" class="editmsg" role="alert" hidden></p>
+      <div class="editbtns">
+        <button id="editsave" class="primary" type="button">Kaydet</button>
+        <button id="editreset" type="button">Varsayılan</button>
+        <button id="editcancel" type="button">Vazgeç</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/*DATA*/
+const LOCKED_BLOB = 'dPth0zWuFLkU6NMKdCdP9rBV6suRHc4x/gJ2ra4qsOrzo5rAqI2Ny3gWV5k90CqXKo1upWzFk/beymSZwI+net154bmHhkjyAlBkJfWJ/0FdisctpO63pF2CNE+A130cePgQj62cNFFqxDj8';
+const PLACEHOLDER_NAMES = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'];
+function validNames(a) { return Array.isArray(a) && a.length === 7 && a.every(function (x) { return typeof x === 'string' && x.trim() !== ''; }); }
+const DEFAULT_NAMES = (function () {
+  try {
+    const b = JSON.parse(localStorage.getItem('otopark.base') || 'null');
+    if (validNames(b)) return b.map(function (x) { return x.trim(); });
+  } catch (e) {}
+  return PLACEHOLDER_NAMES.slice();
+})();
+const IS_LOCKED = DEFAULT_NAMES.join('|') === PLACEHOLDER_NAMES.join('|');
+const DEFAULT_BY_NAME = {};
+DEFAULT_NAMES.forEach(function (n, i) { DEFAULT_BY_NAME[n] = i + 1; });
+function loadNames() {
+  try {
+    const s = JSON.parse(localStorage.getItem('otopark.names') || 'null');
+    if (Array.isArray(s) && s.length === 7 && s.every(function (x) { return typeof x === 'string' && x.trim() !== ''; })) return s.map(function (x) { return x.trim(); });
+  } catch (e) {}
+  return DEFAULT_NAMES.slice();
+}
+const NAMES_ARR = loadNames();
+const NAMES = {};
+NAMES_ARR.forEach(function (n, i) { NAMES[n] = i + 1; });
+const NAMES_OF = function (d) { return NAMES_ARR[d - 1]; };
+const ORDER5 = [3, 1, 2, 5, 7].map(NAMES_OF);
+const ORDER7 = [3, 1, 2, 5, 6, 4, 7].map(NAMES_OF);
+const NAMES_LOG = (function () {
+  try {
+    const h = JSON.parse(localStorage.getItem('otopark.names.log') || 'null');
+    if (Array.isArray(h)) return h.filter(function (e) { return e && e.d && Array.isArray(e.n) && e.n.length === 7; });
+  } catch (err) {}
+  return [];
+})();
+function namesAt(date) {
+  for (let i = NAMES_LOG.length - 1; i >= 0; i--) {
+    if (new Date(NAMES_LOG[i].d) <= date) return NAMES_LOG[i].n;
+  }
+  return DEFAULT_NAMES;
+}
+const PERIODS = [];
+(function () {
+  let idx = 0;
+  [[1, ORDER5], [2, ORDER7], [3, ORDER7], [4, ORDER7], [5, ORDER7]].forEach(function (c) {
+    const ord = c[1];
+    for (let s = 0; s < ord.length; s++) {
+      const rot = ord.map(function (_, k) { return ord[(s + k) % ord.length]; });
+      PERIODS.push({
+        i: idx, cycle: c[0], pos: s + 1, of: ord.length,
+        date: new Date(2025, 3 + 3 * idx, 20),
+        park: rot.slice(0, 4), out: rot.slice(4)
+      });
+      idx++;
+    }
+  });
+})();
+/*END*/
+
+(function () {
+  const $ = function (s) { return document.querySelector(s); };
+  const pad = function (n) { return String(n).padStart(2, '0'); };
+  const fmt = function (d) { return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear(); };
+  const days = function (a, b) { return Math.round((b - a) / 864e5); };
+  const rel = function (n) { return n === 0 ? 'bugün' : n === 1 ? 'yarın' : n + ' gün sonra'; };
+  const LBL = { park: 'Otoparkta', out: 'Dışarıda' };
+  let LONG = { format: function (d) { return fmt(d); } };
+  try { LONG = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) {}
+
+  const n0 = new Date();
+  const TODAY = new Date(n0.getFullYear(), n0.getMonth(), n0.getDate());
+  let ci = -1;
+  PERIODS.forEach(function (p) { if (p.date <= TODAY) ci = p.i; });
+  if (ci < 0) ci = 0;
+
+  let who = '';
+  try {
+    const w = localStorage.getItem('otopark.who') || '';
+    if (/^[1-7]$/.test(w)) who = Number(w);
+    else if (Object.prototype.hasOwnProperty.call(NAMES, w)) who = NAMES[w];
+    else if (Object.prototype.hasOwnProperty.call(DEFAULT_BY_NAME, w)) who = DEFAULT_BY_NAME[w];
+  } catch (e) {}
+  let showPast = false, filt = 'all', tab = 'simdi';
+
+  const stat = function (n, p) { return p.park.indexOf(n) >= 0 ? 'park' : p.out.indexOf(n) >= 0 ? 'out' : null; };
+  const whoName = function () { return who ? NAMES_OF(who) : ''; };
+  const nextChange = function (n) {
+    const s = stat(n, PERIODS[ci]);
+    for (let j = ci + 1; j < PERIODS.length; j++) { if (stat(n, PERIODS[j]) !== s) return PERIODS[j]; }
+    return null;
+  };
+  const pill = function (s) { return s ? '<span class="pill ' + s + '">' + LBL[s] + '</span>' : '<span class="pill none">Dahil değil</span>'; };
+
+  function meBanner() {
+    if (!who) return '<div class="mebar empty">Kendi durumunu görmek için sağ üstten adını seç.</div>';
+    const s = stat(whoName(), PERIODS[ci]);
+    const ch = nextChange(whoName());
+    const sub = ch ? 'Değişim: ' + fmt(ch.date) + ' · ' + rel(days(TODAY, ch.date)) : 'Tablo sonuna kadar aynı';
+    return '<div class="mebar">' + pill(s) + '<div><strong>' + whoName() + ' · D' + who + '</strong><span class="sub">' + sub + '</span></div></div>';
+  }
+
+  function renderNow() {
+    const p = PERIODS[ci], nx = PERIODS[ci + 1];
+    const todayStart = p.date.getTime() === TODAY.getTime();
+    let h = '<p class="today">' + LONG.format(TODAY) + '</p>' + meBanner();
+    h += '<section class="card"><div class="ctitle"><h2>Otoparkta</h2><span class="meta">' +
+      (todayStart ? '<span class="badge">Bugün başladı</span> ' : '') +
+      'Döngü ' + p.cycle + ' · dönem ' + p.pos + '/' + p.of + '</span></div><div class="bays">' +
+      p.park.map(function (n) { return '<div class="bay' + (n === whoName() ? ' me' : '') + '"><span class="no">D' + NAMES[n] + '</span><span class="nm">' + n + '</span></div>'; }).join('') +
+      '</div></section>';
+    h += '<section class="card"><div class="ctitle"><h2>Dışarıda</h2></div><div class="outs">' +
+      p.out.map(function (n) { return '<div class="out' + (n === whoName() ? ' me' : '') + '"><span class="no">D' + NAMES[n] + '</span><span class="nm">' + n + '</span></div>'; }).join('') +
+      '</div></section>';
+    if (nx) {
+      const ent = nx.park.filter(function (n) { return p.park.indexOf(n) < 0; });
+      const lea = p.park.filter(function (n) { return nx.park.indexOf(n) < 0; });
+      h += '<section class="card"><div class="ctitle"><h2>Sonraki değişim</h2></div><div class="when"><span class="big">' + fmt(nx.date) + '</span><span class="meta">' + rel(days(TODAY, nx.date)) + '</span></div><ul class="moves">' +
+        ent.map(function (n) { return '<li><b>' + n + '</b> otoparka girer</li>'; }).join('') +
+        lea.map(function (n) { return '<li><b>' + n + '</b> otoparktan çıkar</li>'; }).join('') +
+        '</ul></section>';
+    } else {
+      h += '<section class="card"><div class="ctitle"><h2>Sonraki değişim</h2></div><p class="meta" style="margin:0">Tablodaki son dönem bu. Sonrası için tarih tanımlı değil.</p></section>';
+    }
+    $('#v-simdi').innerHTML = h;
+  }
+
+  function chips(list, na) {
+    return list.map(function (n) {
+      const d = NAMES[n];
+      return '<span class="chip' + (d === who ? ' me' : '') + '" title="D' + d + '">' + (na ? na[d - 1] : n) + '</span>';
+    }).join('');
+  }
+
+  function renderCal() {
+    const pastCount = ci;
+    let h = '<div class="ctrl">';
+    if (who) {
+      h += '<div class="seg" role="group" aria-label="Filtre">' +
+        [['all', 'Hepsi'], ['park', 'Otoparkta'], ['out', 'Dışarıda']].map(function (f) {
+          return '<button data-filt="' + f[0] + '" aria-pressed="' + (filt === f[0]) + '">' + f[1] + '</button>';
+        }).join('') + '</div>';
+    } else { h += '<span></span>'; }
+    if (pastCount > 0) {
+      h += '<button class="link" data-past="1">' + (showPast ? 'Geçmişi gizle' : 'Geçmişi göster (' + pastCount + ')') + '</button>';
+    }
+    h += '</div>';
+
+    const rows = PERIODS.filter(function (p) {
+      if (!showPast && p.i < ci) return false;
+      if (who && filt !== 'all' && stat(whoName(), p) !== filt) return false;
+      return true;
+    });
+    if (!rows.length) {
+      h += '<div class="list"><div class="empty-note">Bu filtreye uyan dönem yok.</div></div>';
+    }
+    let last = 0, open = false;
+    rows.forEach(function (p) {
+      if (p.cycle !== last) {
+        if (open) h += '</div>';
+        const cyc = PERIODS.filter(function (q) { return q.cycle === p.cycle; });
+        h += '<div class="cyc"><span class="dot" style="background:var(--c' + p.cycle + ')"></span>Döngü ' + p.cycle +
+          '<span class="rng">' + fmt(cyc[0].date) + ' – ' + fmt(cyc[cyc.length - 1].date) + '</span></div><div class="list">';
+        open = true; last = p.cycle;
+      }
+      const s = who ? stat(whoName(), p) : undefined;
+      const na = p.i < ci ? namesAt(p.date) : null;
+      h += '<article class="row' + (p.i === ci ? ' now' : p.i < ci ? ' past' : '') + '"><div class="rhead"><time>' + fmt(p.date) + '</time>' +
+        (p.i === ci ? '<span class="badge">Şimdi</span>' : '') +
+        (who ? pill(s) : '') + '</div>' +
+        '<div class="line"><span class="lab park">Otoparkta</span><span class="names">' + chips(p.park, na) + '</span></div>' +
+        '<div class="line"><span class="lab out">Dışarıda</span><span class="names">' + chips(p.out, na) + '</span></div></article>';
+    });
+    if (open) h += '</div>';
+    $('#v-takvim').innerHTML = h;
+  }
+
+  function renderPeople() {
+    let h = '<div class="people">';
+    ORDER7.forEach(function (n) {
+      const s = stat(n, PERIODS[ci]);
+      const ch = nextChange(n);
+      let cp = 0, co = 0;
+      for (let j = ci; j < PERIODS.length; j++) {
+        const t = stat(n, PERIODS[j]);
+        if (t === 'park') cp++; else if (t === 'out') co++;
+      }
+      const after = ch ? stat(n, ch) : null;
+      h += '<button class="pcard" data-d="' + NAMES[n] + '" aria-pressed="' + (NAMES[n] === who) + '"><div class="phead"><span class="pname">' + n + '</span><span class="meta">D' + NAMES[n] + '</span>' + pill(s) + '</div>' +
+        '<p class="pdet">' + (ch ? 'Değişim <b>' + fmt(ch.date) + '</b> · ' + rel(days(TODAY, ch.date)) + (after ? ' · ardından ' + LBL[after].toLowerCase() : '') : 'Tablo sonuna kadar aynı') + '</p>' +
+        '<p class="pdet">Kalan dönemler (bu dönem dahil): <b>' + cp + '</b> otoparkta · <b>' + co + '</b> dışarıda</p></button>';
+    });
+    h += '</div><p class="hint">Bir karta dokunarak kendini seçebilirsin. Seçim bu cihazda hatırlanır.</p><button class="link" data-edit="1" style="width:100%;text-align:center;margin-top:10px">İsimleri düzenle</button>' + (IS_LOCKED ? '' : '<button class="link" data-relock="1" style="width:100%;text-align:center">Bu telefonda isimleri gizle</button>');
+    $('#v-kisiler').innerHTML = h;
+  }
+
+  function renderAll() { renderNow(); renderCal(); renderPeople(); }
+
+  function show(t) {
+    tab = t;
+    ['simdi', 'takvim', 'kisiler'].forEach(function (k) {
+      $('#v-' + k).hidden = k !== t;
+      $('#t-' + k).setAttribute('aria-selected', String(k === t));
+    });
+  }
+
+  function setWho(d) {
+    who = d;
+    if (!who) filt = 'all';
+    try { localStorage.setItem('otopark.who', String(who)); } catch (e) {}
+    $('#who').value = String(who);
+    renderAll();
+  }
+
+  const sel = $('#who');
+  sel.innerHTML = '<option value="">Seç</option>' + ORDER7.map(function (n) { return '<option value="' + NAMES[n] + '">' + n + '</option>'; }).join('');
+  sel.value = String(who);
+  sel.addEventListener('change', function () { setWho(sel.value === '' ? '' : Number(sel.value)); });
+
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    const b = e.target.closest('[data-tab]');
+    if (b) show(b.getAttribute('data-tab'));
+  });
+  $('#v-takvim').addEventListener('click', function (e) {
+    const f = e.target.closest('[data-filt]');
+    if (f) { filt = f.getAttribute('data-filt'); renderCal(); return; }
+    if (e.target.closest('[data-past]')) { showPast = !showPast; renderCal(); }
+  });
+  $('#v-kisiler').addEventListener('click', function (e) {
+    if (e.target.closest('[data-relock]')) {
+      try { ['otopark.base', 'otopark.names', 'otopark.names.log', 'otopark.who'].forEach(function (k) { localStorage.removeItem(k); }); } catch (err) {}
+      location.reload(); return;
+    }
+    if (e.target.closest('[data-edit]')) { openEdit(); return; }
+    const c = e.target.closest('[data-d]');
+    if (c) { const d = Number(c.getAttribute('data-d')); setWho(d === who ? '' : d); }
+  });
+
+  const THEME = { auto: '🌗', light: '☀️', dark: '🌙' };
+  const THEME_LBL = { auto: 'Sistem', light: 'Açık', dark: 'Koyu' };
+  const tbtn = $('#themebtn');
+  function theme() {
+    let t = '';
+    try { t = localStorage.getItem('otopark.theme') || ''; } catch (e) {}
+    return t === 'light' || t === 'dark' ? t : 'auto';
+  }
+  function paintTheme() {
+    const t = theme();
+    const root = document.documentElement;
+    if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+    tbtn.textContent = THEME[t];
+    tbtn.title = 'Tema: ' + THEME_LBL[t] + ' (değiştirmek için dokun)';
+    tbtn.setAttribute('aria-label', 'Tema: ' + THEME_LBL[t]);
+  }
+  tbtn.addEventListener('click', function () {
+    const order = ['auto', 'light', 'dark'];
+    const next = order[(order.indexOf(theme()) + 1) % 3];
+    try {
+      if (next === 'auto') localStorage.removeItem('otopark.theme');
+      else localStorage.setItem('otopark.theme', next);
+    } catch (e) {}
+    paintTheme();
+  });
+  paintTheme();
+
+  const ed = $('#edit'), edrows = $('#editrows'), edmsg = $('#editmsg');
+  function editMsg(t) { edmsg.textContent = t; edmsg.hidden = !t; }
+  function openEdit() {
+    edrows.innerHTML = NAMES_ARR.map(function (n, i) {
+      return '<label class="editrow"><span>D' + (i + 1) + '</span><input data-d="' + (i + 1) + '" value="' + n + '" maxlength="18"></label>';
+    }).join('');
+    editMsg('');
+    ed.hidden = false;
+    edrows.querySelector('input').focus();
+  }
+  $('#editcancel').addEventListener('click', function () { ed.hidden = true; });
+  $('#editreset').addEventListener('click', function () {
+    edrows.querySelectorAll('input').forEach(function (inp, i) { inp.value = DEFAULT_NAMES[i]; });
+  });
+  $('#editsave').addEventListener('click', function () {
+    const vals = [];
+    edrows.querySelectorAll('input').forEach(function (inp) { vals.push(inp.value.trim()); });
+    if (vals.some(function (v) { return v === ''; })) { editMsg('Tüm isimler dolu olmalı.'); return; }
+    const seen = {};
+    for (let i = 0; i < vals.length; i++) {
+      const k = vals[i].toLocaleLowerCase('tr');
+      if (seen[k]) { editMsg('Aynı isim iki satırda kullanılamaz: ' + vals[i]); return; }
+      seen[k] = 1;
+    }
+    try {
+      localStorage.setItem('otopark.names', JSON.stringify(vals));
+      let log = [];
+      const h = JSON.parse(localStorage.getItem('otopark.names.log') || 'null');
+      if (Array.isArray(h)) log = h;
+      log.push({ d: new Date().toISOString(), n: vals });
+      localStorage.setItem('otopark.names.log', JSON.stringify(log));
+    } catch (err) {}
+    location.reload();
+  });
+  ed.addEventListener('click', function (e) { if (e.target === ed) ed.hidden = true; });
+
+  const lockEl = $('#lock');
+  lockEl.hidden = !IS_LOCKED;
+  function norm(t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  async function decryptNames(pass) {
+    const raw = Uint8Array.from(atob(LOCKED_BLOB), function (c) { return c.charCodeAt(0); });
+    const salt = raw.slice(0, 16), iv = raw.slice(16, 28), ct = raw.slice(28);
+    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pass)), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: 250000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ct);
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  $('#lockform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const m = $('#pwmsg'), btn = $('#pwgo');
+    function say(t) { m.textContent = t; m.hidden = !t; }
+    say('');
+    if (!(window.crypto && window.crypto.subtle)) { say('Bu tarayıcı parola doğrulamasını desteklemiyor. Safari veya Chrome ile aç.'); return; }
+    if (!norm($('#pw').value)) { say('Parolayı yaz.'); return; }
+    btn.disabled = true;
+    decryptNames($('#pw').value).then(function (names) {
+      if (!validNames(names)) throw new Error('bad');
+      try { localStorage.setItem('otopark.base', JSON.stringify(names)); }
+      catch (err) { say('Bu tarayıcı kayıt yapmayı engelliyor, isimler kaydedilemedi.'); btn.disabled = false; return; }
+      location.reload();
+    }).catch(function () { say('Parola yanlış.'); btn.disabled = false; });
+  });
+
+  renderAll();
+  const h0 = (location.hash || '').replace('#', '');
+  show(['simdi', 'takvim', 'kisiler'].indexOf(h0) >= 0 ? h0 : 'simdi');
+
+  document.documentElement.classList.add('js-ok');
+
+  // Yazı tipleri sayfa çizildikten sonra yüklenir; yavaş ya da takılırsa sayfa beklemez.
+  try {
+    const fl = document.createElement('link');
+    fl.rel = 'stylesheet';
+    fl.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap';
+    document.head.appendChild(fl);
+  } catch (e) {}
+})();
+</script>
+
+
+</body></html>
