@@ -1,4 +1,4 @@
-const CACHE = 'otopark-v2';
+const CACHE = 'otopark-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
